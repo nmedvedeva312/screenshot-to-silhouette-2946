@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RICE Prioritization Tool</title>
+<meta name="description" content="Evaluate, compare, and prioritize product features using the RICE framework.">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #DEDAD2;
+    --text: #292B27;
+    --accent: #34495E;
+    --muted: #666861;
+    --placeholder: #85877F;
+    --error: #9A3324;
+    --track: #ECE9E2;
+    --radius: 4px;
+    --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.55;
+    font-feature-settings: "tnum" 0;
+  }
+  h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
+  ol { list-style: none; }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 0 24px 96px; }
+  .eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .rule { border: 0; border-top: 1px solid var(--border); margin: 0; }
+
+  /* Introduction */
+  .intro { padding: 56px 0 64px; }
+  .intro-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--text); }
+  .intro-top span:last-child { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .intro h1 {
+    margin-top: 56px;
+    font-size: clamp(2.6rem, 7.2vw, 5.5rem);
+    line-height: 0.98; letter-spacing: -0.04em; font-weight: 600;
+    max-width: 12ch;
+  }
+  .intro-grid { display: grid; gap: 32px; margin-top: 40px; }
+  .subtitle { font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.4; letter-spacing: -0.01em; max-width: 30ch; }
+  .lede { color: var(--muted); max-width: 58ch; }
+  .formula {
+    margin-top: 24px; padding: 16px 0;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    font-size: 1.05rem; font-weight: 500; letter-spacing: -0.005em;
+  }
+  .formula small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .terms { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin-top: 48px; border-top: 1px solid var(--border); }
+  .terms div { padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .terms dt { font-weight: 600; display: flex; gap: 12px; align-items: baseline; }
+  .terms dt span { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.08em; }
+  .terms dd { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  /* Sections */
+  .section { padding-top: 56px; }
+  .section-head { display: flex; align-items: baseline; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--text); margin-bottom: 32px; }
+  .section-head .num { font-size: 12px; letter-spacing: 0.14em; color: var(--muted); font-weight: 600; }
+  .section-head h2 { font-size: 1.5rem; letter-spacing: -0.02em; font-weight: 600; line-height: 1.2; }
+
+  /* Calculator */
+  .calc { display: grid; gap: 32px; }
+  .fields { display: grid; gap: 24px 24px; grid-template-columns: 1fr; }
+  .field { min-width: 0; }
+  .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .control {
+    display: block; width: 100%; height: 46px; padding: 0 14px;
+    font: inherit; color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    appearance: none;
+  }
+  .control::placeholder { color: var(--placeholder); opacity: 1; }
+  select.control {
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23292B27' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  select.control.is-empty { color: var(--placeholder); }
+  select.control option { color: var(--text); }
+  .control:hover { border-color: #C4BFB5; }
+  .control:focus-visible, .btn:focus-visible, .table-wrap:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .control[aria-invalid="true"] { border-color: var(--error); }
+  .help { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .error { font-size: 13px; color: var(--error); font-weight: 500; margin-top: 4px; }
+  .error:empty { display: none; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .btn {
+    height: 46px; padding: 0 22px; font: inherit; font-size: 15px; font-weight: 600;
+    border-radius: var(--radius); border: 1px solid var(--accent); cursor: pointer;
+  }
+  .btn-primary { background: var(--accent); color: #FFFFFF; }
+  .btn-primary:hover:not(:disabled) { background: #2A3B4D; border-color: #2A3B4D; }
+  .btn-primary:disabled { background: #E7E4DD; border-color: #E7E4DD; color: #6F716A; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--accent); border-color: var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); }
+
+  .score {
+    background: var(--accent); color: #FFFFFF; border-radius: var(--radius);
+    padding: 28px; display: flex; flex-direction: column; min-height: 260px;
+  }
+  .score-label { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #D5DCE3; }
+  .score-value {
+    margin-top: auto; padding-top: 32px;
+    font-size: clamp(3rem, 6vw, 4.5rem); line-height: 1; letter-spacing: -0.04em; font-weight: 600;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .score-note { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.28); font-size: 14px; color: #E3E8ED; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+  /* Backlog */
+  .empty { padding: 48px 24px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 14px 20px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  thead th { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+  tbody th { font-weight: 600; min-width: 200px; overflow-wrap: anywhere; }
+  tbody tr + tr > * { border-top: 1px solid #ECE9E2; }
+  .rank { display: inline-block; width: 2.2em; color: var(--muted); font-weight: 500; font-size: 13px; }
+  td.total { font-weight: 600; color: var(--accent); }
+
+  .chart { margin-top: 48px; }
+  .chart h3 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 20px; }
+  .bars { border-top: 1px solid var(--border); }
+  .bar-row {
+    display: grid; grid-template-columns: minmax(84px, 28%) minmax(0, 1fr) auto; align-items: center; gap: 16px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .bar-name { font-weight: 500; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+  .bar-track { height: 18px; background: var(--track); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+  .bar-score { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  @media (min-width: 640px) {
+    .page { padding: 0 40px 120px; }
+    .fields { grid-template-columns: 1fr 1fr; }
+    .field-wide { grid-column: 1 / -1; }
+    .terms { grid-template-columns: repeat(4, 1fr); }
+    .bar-row { grid-template-columns: minmax(120px, 22%) minmax(0, 1fr) auto; gap: 24px; }
+  }
+  @media (min-width: 900px) {
+    .intro { padding: 72px 0 80px; }
+    .intro-grid { grid-template-columns: 5fr 7fr; gap: 64px; }
+    .section { padding-top: 72px; }
+    .calc { grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; }
+    .score { position: sticky; top: 24px; min-height: 320px; padding: 32px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="intro" aria-labelledby="headline">
+    <div class="intro-top">
+      <span class="eyebrow">RICE Prioritization Tool</span>
+      <span>For Product Managers</span>
+    </div>
+    <h1 id="headline">Prioritize with confidence.</h1>
+    <div class="intro-grid">
+      <p class="subtitle">Evaluate, compare, and prioritize product features using the RICE framework.</p>
+      <div>
+        <p class="lede">RICE is a scoring method that weighs how many people a feature reaches, how much it helps each of them, and how sure you are of those estimates against the work required to ship it. The higher the score, the more value you deliver for the effort.</p>
+        <p class="formula"><small>Formula</small>RICE Score = (Reach × Impact × Confidence) / Effort</p>
+      </div>
+    </div>
+    <dl class="terms">
+      <div><dt><span>R</span>Reach</dt><dd>Users affected per quarter.</dd></div>
+      <div><dt><span>I</span>Impact</dt><dd>Effect on each user, from 0.25 to 3.</dd></div>
+      <div><dt><span>C</span>Confidence</dt><dd>Certainty in your estimates.</dd></div>
+      <div><dt><span>E</span>Effort</dt><dd>Team time in person-months.</dd></div>
+    </dl>
+  </header>
+
+  <section class="section" aria-labelledby="calc-title">
+    <div class="section-head"><span class="num" aria-hidden="true">01</span><h2 id="calc-title">RICE Calculator</h2></div>
+    <div class="calc">
+      <form id="rice-form" novalidate autocomplete="off">
+        <div class="fields">
+          <div class="field field-wide">
+            <label for="name">Feature Name</label>
+            <input class="control" id="name" name="name" type="text" maxlength="80" placeholder="e.g. Improved onboarding" aria-describedby="name-help name-error">
+            <p class="help" id="name-help">Enter the name of the product feature or initiative.</p>
+            <p class="error" id="name-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="reach">Reach</label>
+            <input class="control" id="reach" name="reach" type="text" inputmode="numeric" placeholder="e.g. 1000" aria-describedby="reach-help reach-error">
+            <p class="help" id="reach-help">Number of users affected per quarter.</p>
+            <p class="error" id="reach-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="impact">Impact</label>
+            <select class="control is-empty" id="impact" name="impact" aria-describedby="impact-help impact-error">
+              <option value="" selected disabled hidden>Select impact</option>
+              <option value="3">3 — Massive</option>
+              <option value="2">2 — High</option>
+              <option value="1">1 — Medium</option>
+              <option value="0.5">0.5 — Low</option>
+              <option value="0.25">0.25 — Minimal</option>
+            </select>
+            <p class="help" id="impact-help">Expected impact on each user in relation to your product goal.</p>
+            <p class="error" id="impact-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="confidence">Confidence</label>
+            <select class="control is-empty" id="confidence" name="confidence" aria-describedby="confidence-help confidence-error">
+              <option value="" selected disabled hidden>Select confidence</option>
+              <option value="100">100% — High</option>
+              <option value="80">80% — Medium</option>
+              <option value="50">50% — Low</option>
+            </select>
+            <p class="help" id="confidence-help">How confident are you in your estimates?</p>
+            <p class="error" id="confidence-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="effort">Effort</label>
+            <input class="control" id="effort" name="effort" type="text" inputmode="decimal" placeholder="e.g. 2" aria-describedby="effort-help effort-error">
+            <p class="help" id="effort-help">Total team effort in person-months.</p>
+            <p class="error" id="effort-error" role="alert"></p>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="add" type="submit" disabled>Add feature</button>
+          <button class="btn btn-ghost" id="reset" type="button">Reset</button>
+        </div>
+      </form>
+
+      <aside class="score" aria-labelledby="score-label">
+        <span class="score-label" id="score-label">RICE Score</span>
+        <output class="score-value" id="score" for="reach impact confidence effort" aria-live="polite" aria-labelledby="score-label">—</output>
+        <p class="score-note" id="score-note">Fill in all four parameters to see the score.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="backlog-title">
+    <div class="section-head"><span class="num" aria-hidden="true">02</span><h2 id="backlog-title">Feature Prioritization</h2></div>
+
+    <p class="empty" id="empty">Add your first feature to start comparing priorities.</p>
+
+    <div id="results" hidden>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Feature backlog, ranked by RICE Score">
+        <table>
+          <caption class="sr-only">Feature backlog, sorted from highest to lowest RICE Score</caption>
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">Reach</th>
+              <th scope="col">Impact</th>
+              <th scope="col">Confidence</th>
+              <th scope="col">Effort</th>
+              <th scope="col">RICE Score</th>
+            </tr>
+          </thead>
+          <tbody id="backlog"></tbody>
+        </table>
+      </div>
+
+      <div class="chart">
+        <h3 id="chart-title">Feature Priority</h3>
+        <ol class="bars" id="bars" aria-labelledby="chart-title"></ol>
+      </div>
+    </div>
+    <p class="sr-only" id="status" role="status"></p>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var MAX_REACH = 1e12;
+  var MAX_EFFORT = 1e6;
+  var IMPACTS = ["3", "2", "1", "0.5", "0.25"];
+  var CONFIDENCES = ["100", "80", "50"];
+
+  var form = document.getElementById("rice-form");
+  var el = {
+    name: document.getElementById("name"),
+    reach: document.getElementById("reach"),
+    impact: document.getElementById("impact"),
+    confidence: document.getElementById("confidence"),
+    effort: document.getElementById("effort")
+  };
+  var addBtn = document.getElementById("add");
+  var resetBtn = document.getElementById("reset");
+  var scoreEl = document.getElementById("score");
+  var noteEl = document.getElementById("score-note");
+  var emptyEl = document.getElementById("empty");
+  var resultsEl = document.getElementById("results");
+  var backlogEl = document.getElementById("backlog");
+  var barsEl = document.getElementById("bars");
+  var statusEl = document.getElementById("status");
+
+  var features = [];
+  var nextId = 1;
+  var touched = {};
+
+  var numberFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  var scoreFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Each validator returns { valid, value, error }. An untouched empty field
+  // is invalid but shows no message until the user leaves it.
+  var validators = {
+    name: function (raw, show) {
+      var v = raw.trim();
+      if (!v) return fail(show ? "Enter a feature name." : "");
+      return ok(v);
+    },
+    reach: function (raw, show) {
+      var v = raw.trim();
+      if (!v) return fail(show ? "Enter the reach." : "");
+      if (!/^\d+$/.test(v)) return fail("Reach must be a whole number, 0 or greater.");
+      var n = Number(v);
+      if (n > MAX_REACH) return fail("Reach is too large.");
+      return ok(n);
+    },
+    impact: function (raw, show) {
+      if (IMPACTS.indexOf(raw) === -1) return fail(show ? "Select an impact level." : "");
+      return ok(Number(raw));
+    },
+    confidence: function (raw, show) {
+      if (CONFIDENCES.indexOf(raw) === -1) return fail(show ? "Select a confidence level." : "");
+      return ok(Number(raw));
+    },
+    effort: function (raw, show) {
+      var v = raw.trim();
+      if (!v) return fail(show ? "Enter the effort." : "");
+      if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) return fail("Effort must be 0.5 or a positive whole number.");
+      var n = Number(v);
+      if (n === 0) return fail("Effort must be greater than 0.");
+      if (n !== 0.5 && !(Number.isInteger(n) && n >= 1)) return fail("Effort must be 0.5 or a positive whole number.");
+      if (n > MAX_EFFORT) return fail("Effort is too large.");
+      return ok(n);
+    }
+  };
+
+  function ok(value) { return { valid: true, value: value, error: "" }; }
+  function fail(error) { return { valid: false, value: null, error: error }; }
+
+  function calculateRice(reach, impact, confidencePercent, effort) {
+    if (!(effort > 0)) return null;
+    return (reach * impact * (confidencePercent / 100)) / effort;
+  }
+
+  function formatScore(score) { return scoreFmt.format(score); }
+
+  function update() {
+    var result = {};
+    Object.keys(validators).forEach(function (key) {
+      var r = validators[key](el[key].value, !!touched[key]);
+      result[key] = r;
+      var errorEl = document.getElementById(key + "-error");
+      errorEl.textContent = r.error;
+      if (r.error) el[key].setAttribute("aria-invalid", "true");
+      else el[key].removeAttribute("aria-invalid");
+    });
+    el.impact.classList.toggle("is-empty", el.impact.value === "");
+    el.confidence.classList.toggle("is-empty", el.confidence.value === "");
+
+    var paramsValid = result.reach.valid && result.impact.valid && result.confidence.valid && result.effort.valid;
+    var score = paramsValid
+      ? calculateRice(result.reach.value, result.impact.value, result.confidence.value, result.effort.value)
+      : null;
+
+    if (score === null) {
+      scoreEl.textContent = "—";
+      noteEl.textContent = "Fill in all four parameters to see the score.";
+    } else {
+      scoreEl.textContent = formatScore(score);
+      noteEl.textContent = "(" + numberFmt.format(result.reach.value) + " × " + result.impact.value + " × " +
+        (result.confidence.value / 100) + ") / " + result.effort.value;
+    }
+
+    addBtn.disabled = !(result.name.valid && score !== null);
+    return { fields: result, score: score };
+  }
+
+  function cell(tag, text, className) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = text;
+    return node;
+  }
+
+  function render() {
+    var sorted = features.slice().sort(function (a, b) {
+      return b.score - a.score || a.id - b.id;
+    });
+    var hasFeatures = sorted.length > 0;
+    emptyEl.hidden = hasFeatures;
+    resultsEl.hidden = !hasFeatures;
+
+    var max = hasFeatures ? sorted[0].score : 0;
+    backlogEl.textContent = "";
+    barsEl.textContent = "";
+
+    sorted.forEach(function (f, i) {
+      var tr = document.createElement("tr");
+      var th = document.createElement("th");
+      th.scope = "row";
+      var rank = cell("span", String(i + 1).padStart(2, "0"), "rank");
+      rank.setAttribute("aria-hidden", "true");
+      th.appendChild(rank);
+      th.appendChild(document.createTextNode(f.name));
+      tr.appendChild(th);
+      tr.appendChild(cell("td", numberFmt.format(f.reach)));
+      tr.appendChild(cell("td", String(f.impact)));
+      tr.appendChild(cell("td", f.confidence + "%"));
+      tr.appendChild(cell("td", String(f.effort)));
+      tr.appendChild(cell("td", formatScore(f.score), "total"));
+      backlogEl.appendChild(tr);
+
+      var percent = max > 0 ? (f.score / max) * 100 : 0;
+      var li = document.createElement("li");
+      li.className = "bar-row";
+      li.appendChild(cell("span", f.name, "bar-name"));
+      var track = document.createElement("span");
+      track.className = "bar-track";
+      track.setAttribute("aria-hidden", "true");
+      var fill = document.createElement("span");
+      fill.className = "bar-fill";
+      fill.style.display = "block";
+      fill.style.width = percent + "%";
+      track.appendChild(fill);
+      li.appendChild(track);
+      li.appendChild(cell("span", formatScore(f.score), "bar-score"));
+      barsEl.appendChild(li);
+    });
+  }
+
+  function clearCalculator() {
+    form.reset();
+    touched = {};
+    update();
+  }
+
+  Object.keys(el).forEach(function (key) {
+    el[key].addEventListener("input", update);
+    el[key].addEventListener("change", update);
+    el[key].addEventListener("blur", function () {
+      touched[key] = true;
+      update();
+    });
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    Object.keys(el).forEach(function (key) { touched[key] = true; });
+    var state = update();
+    if (!state.fields.name.valid || state.score === null) return;
+    features.push({
+      id: nextId++,
+      name: state.fields.name.value,
+      reach: state.fields.reach.value,
+      impact: state.fields.impact.value,
+      confidence: state.fields.confidence.value,
+      effort: state.fields.effort.value,
+      score: state.score
+    });
+    render();
+    statusEl.textContent = state.fields.name.value + " added with a RICE Score of " + formatScore(state.score) + ".";
+    clearCalculator();
+    el.name.focus();
+  });
+
+  resetBtn.addEventListener("click", function () {
+    clearCalculator();
+    statusEl.textContent = "Calculator cleared.";
+    el.name.focus();
+  });
+
+  update();
+  render();
+})();
+</script>
+</body>
+</html>
